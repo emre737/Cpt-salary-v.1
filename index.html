@@ -498,7 +498,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
 <script>
-const APP_VERSION = '6.11.1';
+const APP_VERSION = '6.11.2';
 const APP_VERSION_LABEL = `V${APP_VERSION}`;
 const $ = id => document.getElementById(id);
 const file = $('pdfFile'), btn = $('parseBtn');
@@ -1888,7 +1888,7 @@ function populateSeniorityOptions(role){
 function applyInstructorMode(){
   const captainMode=currentRole()==='captain';
   const yes=captainMode && (($('instructorMode')?.value||'yes')==='yes');
-  ['triKpi','triManualField'].forEach(id=>{
+  ['trainingField','triKpi','triManualField'].forEach(id=>{
     const el=$(id); if(el) el.classList.toggle('tri-hidden', !yes);
   });
   document.querySelectorAll('.tri-col').forEach(el=>el.classList.toggle('tri-hidden', !yes));
@@ -1930,10 +1930,10 @@ document.querySelectorAll('#instructorToggle .seg-btn').forEach(btn=>{
     document.querySelectorAll('#instructorToggle .seg-btn').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     $('instructorMode').value=btn.dataset.value;
+    applyInstructorMode();
     if(activeDuties.length){
       recalc();
     }else{
-      applyInstructorMode();
       calcPay();
     }
   });
