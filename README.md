@@ -1,21 +1,20 @@
-# Roster Pay Premium V6.11.3 — Resilient PDF Export
+# Roster Pay Premium V6.11.4 — One-Tap PDF Preview
 
-Based on V6.11.2. Salary calculation, roster parser, role controls and Instructor Duty Days visibility are unchanged.
+Based on V6.11.3. Salary calculation, PDF report definition, local renderer, and all existing roster and role rules are unchanged.
 
 ## PDF export
-- Tries the existing PDF renderer; falls back to the bundled, offline-capable `report-local.js` when the renderer is missing, rejects, returns invalid data, or does not return a PDF within seven seconds.
-- Corrects the PDF chart's font family to match the configured font.
-- Always releases the export button after success or failure, with a visible status message.
-- Keeps the generated PDF available for explicit Save PDF / Open PDF actions; Share PDF appears on browsers supporting file sharing. This avoids depending on an asynchronous automatic download on iOS.
-- Invalidates an old PDF when roster or calculation inputs change.
-
-## Deployment
-Upload all files in the archive to the GitHub Pages repository root, including the new `report-local.js`. Replace existing files. Open the usual Pages URL and use the app's refresh control if necessary. Confirm V6.11.3 ACTIVE.
+- Download PDF Report reserves a preview tab synchronously on the user's click, then opens the completed PDF in that tab automatically.
+- Existing seven-second primary-renderer timeout, error handling, and bundled local PDF fallback remain unchanged.
+- Save PDF / Open PDF / supported Share PDF remain available on the original page in case automatic opening is blocked or unavailable.
+- Pending preview closes when report generation fails or when inputs change before completion. Button is reset after completion or failure.
 
 ## Validation
-- JavaScript syntax checked.
-- 27 real roster PDFs converted to test calendar fixtures; 81 browser calculation comparisons (Captain Instructor Yes/No and First Officer), all identical to V6.11.2.
-- 81 locally generated PDFs successfully opened and checked against the calculation outputs.
-- Missing primary renderer, synchronous exception, promise rejection, seven-second timeout, invalid output, successful callback, dual failure, retry and stale report invalidation tested in Chromium. Save PDF downloaded valid PDFs with an iPhone-like user agent.
-- Sample Captain and FO PDFs visually inspected.
-- Physical iPhone/Safari and live CDN availability were not tested in this environment. Primary renderer callback/failure cases were simulated; roster PDF input extraction used prepared calendar fixtures for regression.
+- JavaScript syntax checked, exact source-diff scope verified, report-local.js byte-identical to V6.11.3.
+- 27 real roster PDFs represented by previously extracted calendar fixtures: 81 browser calculation comparisons (Captain Instructor Yes/No and FO) identical to V6.11.3.
+- 81 locally generated PDF files opened and content checked against calculation results.
+- Real Chromium click opened a PDF blob preview tab automatically with an iPhone-like user agent.
+- Primary renderer missing/throw/rejection/timeout/invalid data/callback, popup blocked/closed/navigation failure, both renderers failing, retry, and pending preview cancellation tested. Fallback Save PDF produced valid reports.
+- Physical iPhone/Safari and live CDN renderer not tested; primary-renderer paths exercised using controlled callbacks and error simulations.
+
+## Deployment
+Upload every file from the archive to the GitHub Pages repository root, including report-local.js. Replace existing files, refresh the app, confirm V6.11.4 ACTIVE.

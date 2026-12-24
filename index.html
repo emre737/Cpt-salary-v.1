@@ -507,9 +507,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
-<script src="report-local.js?v=6.11.3"></script>
+<script src="report-local.js?v=6.11.4"></script>
 <script>
-const APP_VERSION = '6.11.3';
+const APP_VERSION = '6.11.4';
 const APP_VERSION_LABEL = `V${APP_VERSION}`;
 const $ = id => document.getElementById(id);
 const file = $('pdfFile'), btn = $('parseBtn');
@@ -1794,13 +1794,35 @@ function buildResultsPdfDefinition(){
   };
 }
 // Report export: a bounded primary renderer and an independent local fallback.
-// Keep the object URL alive for explicit iOS Save/Open/Share gestures.
-let reportUrl=null,reportFile=null,reportGeneration=0;
+// Reserve a preview window during the actual click, before asynchronous PDF work.
+// Keep explicit Save/Open/Share links as a fallback for restrictive browsers.
+let reportUrl=null,reportFile=null,reportGeneration=0,pendingReportPreview=null;
+function closePendingReportPreview(){
+  const preview=pendingReportPreview;
+  pendingReportPreview=null;
+  try{ if(preview && !preview.closed)preview.close(); }catch(e){}
+}
+function reserveReportPreview(){
+  let preview=null;
+  try{
+    preview=window.open('about:blank','_blank');
+    if(!preview || preview.closed)return null;
+    try{
+      preview.opener=null;
+      preview.document.title='Roster Pay — Preparing PDF';
+      const body=preview.document.body;
+      body.style.cssText='margin:0;min-height:100vh;display:grid;place-items:center;background:#101827;color:#f5f7fb;font:600 18px system-ui,sans-serif;text-align:center';
+      body.textContent='Preparing your PDF report…';
+    }catch(e){}
+    return preview;
+  }catch(e){return null;}
+}
 function setReportExportStatus(message){
   const el=$('pdfExportStatus'); el.textContent=message; el.hidden=!message;
 }
 function invalidateExport(){
   reportGeneration++;
+  closePendingReportPreview();
   if(reportUrl){ URL.revokeObjectURL(reportUrl); reportUrl=null; }
   reportFile=null;
   $('pdfExportActions').hidden=true;
@@ -1835,6 +1857,8 @@ async function exportResultsPdf(){
   if(!activeDuties.length){ setReportExportStatus('Calculate the roster first.'); return; }
   invalidateExport();
   const generation=reportGeneration, exportBtn=$('pdfExportBtn');
+  // A synchronous open preserves user activation on Safari/iOS.
+  pendingReportPreview=reserveReportPreview();
   exportBtn.disabled=true; exportBtn.textContent='Preparing PDF…';
   setReportExportStatus('Preparing your report…');
   try{
@@ -1860,12 +1884,26 @@ async function exportResultsPdf(){
     share.hidden=true;
     try{ share.hidden=!(reportFile && typeof navigator.share==='function' && typeof navigator.canShare==='function' && navigator.canShare({files:[reportFile]})); }catch(e){}
     $('pdfExportActions').hidden=false;
-    setReportExportStatus('PDF ready. Save, open or share the report.');
-    // On iOS, keep explicit links instead of relying on a delayed synthetic click.
-    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    if(!ios)save.click();
+    // The original click opened the window; navigate it when the PDF is ready.
+    // Leave explicit links available because some browsers silently block blob previews.
+    const preview=pendingReportPreview;
+    let opened=false;
+    try{
+      if(preview && !preview.closed){
+        preview.location.replace(reportUrl);
+        opened=true;
+        pendingReportPreview=null;
+      }
+    }catch(e){}
+    if(!opened)closePendingReportPreview();
+    setReportExportStatus(opened
+      ? 'PDF ready. If the preview did not open, use Open PDF or Save PDF.'
+      : 'PDF ready. Automatic preview unavailable. Use Open PDF or Save PDF.');
   }catch(err){
-    if(generation===reportGeneration)setReportExportStatus('PDF report could not be created: '+String(err?.message||err));
+    if(generation===reportGeneration){
+      closePendingReportPreview();
+      setReportExportStatus('PDF report could not be created: '+String(err?.message||err));
+    }
   }finally{
     if(generation===reportGeneration){ exportBtn.disabled=false; exportBtn.textContent='Download PDF Report'; }
   }
